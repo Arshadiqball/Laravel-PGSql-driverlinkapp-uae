@@ -1,0 +1,542 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DriveLink Socket Test Client</title>
+    <script src="https://cdn.socket.io/4.6.1/socket.io.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2em;
+            margin-bottom: 10px;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 8px 20px;
+            border-radius: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            font-weight: 600;
+        }
+
+        .status.connected {
+            background: #10b981;
+        }
+
+        .status.disconnected {
+            background: #ef4444;
+        }
+
+        .content {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 0;
+        }
+
+        .sidebar {
+            background: #f9fafb;
+            padding: 20px;
+            border-right: 1px solid #e5e7eb;
+        }
+
+        .main {
+            padding: 20px;
+        }
+
+        .input-group {
+            margin-bottom: 15px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 600;
+            color: #374151;
+        }
+
+        .input-group input {
+            width: 100%;
+            padding: 10px;
+            border: 2px solid #e5e7eb;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 6px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+        }
+
+        .btn-success {
+            background: #10b981;
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: #ef4444;
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .logs {
+            background: #1f2937;
+            color: #e5e7eb;
+            padding: 20px;
+            border-radius: 8px;
+            height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            margin-bottom: 20px;
+        }
+
+        .log-entry {
+            margin-bottom: 8px;
+            padding: 8px;
+            border-left: 3px solid #667eea;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .log-entry.success {
+            border-color: #10b981;
+        }
+
+        .log-entry.error {
+            border-color: #ef4444;
+        }
+
+        .stories-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .story-card {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            overflow: hidden;
+            transition: transform 0.3s;
+        }
+
+        .story-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        .story-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: #f3f4f6;
+        }
+
+        .story-content {
+            padding: 15px;
+        }
+
+        .story-title {
+            font-weight: 700;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+            color: #111827;
+        }
+
+        .story-caption {
+            color: #6b7280;
+            margin-bottom: 10px;
+            font-size: 0.9em;
+        }
+
+        .story-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #e5e7eb;
+        }
+
+        .story-user {
+            font-size: 0.85em;
+            color: #6b7280;
+        }
+
+        .story-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .like-btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 0.85em;
+            transition: all 0.3s;
+        }
+
+        .like-btn.liked {
+            background: #ef4444;
+            color: white;
+        }
+
+        .like-btn.not-liked {
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .like-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .section-title {
+            font-size: 1.3em;
+            font-weight: 700;
+            margin-bottom: 15px;
+            color: #111827;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚗 DriveLink Socket Test Client</h1>
+            <div class="status disconnected" id="status">Disconnected</div>
+        </div>
+
+        <div class="content">
+            <div class="sidebar">
+                <h3 style="margin-bottom: 20px; color: #111827;">Configuration</h3>
+
+                <div class="input-group">
+                    <label>Server URL</label>
+                    <input type="text" id="serverUrl" value="http://localhost:4005">
+                </div>
+
+                <div class="input-group">
+                    <label>User ID</label>
+                    <input type="number" id="userId" value="1">
+                </div>
+
+                <div class="input-group">
+                    <label>Access Token</label>
+                    <input type="text" id="token" placeholder="Enter token">
+                </div>
+
+                <button class="btn btn-primary" onclick="connect()">Connect</button>
+                <button class="btn btn-danger" onclick="disconnect()">Disconnect</button>
+
+                <hr style="margin: 20px 0; border: none; border-top: 1px solid #e5e7eb;">
+
+                <h3 style="margin-bottom: 15px; color: #111827;">Actions</h3>
+
+                <div class="input-group">
+                    <label>Search</label>
+                    <input type="text" id="search" placeholder="Search stories...">
+                </div>
+
+                <div class="input-group">
+                    <label>Page</label>
+                    <input type="number" id="page" value="1" min="1">
+                </div>
+
+                <div class="input-group">
+                    <label>Limit</label>
+                    <input type="number" id="limit" value="10" min="1" max="100">
+                </div>
+
+                <button class="btn btn-success" onclick="getStories()">Get Stories</button>
+                <button class="btn btn-primary" onclick="sendPing()">Send Ping</button>
+                <button class="btn btn-danger" onclick="clearLogs()">Clear Logs</button>
+            </div>
+
+            <div class="main">
+                <h3 class="section-title">Console Logs</h3>
+                <div class="logs" id="logs"></div>
+
+                <h3 class="section-title">Stories (<span id="storyCount">0</span>)</h3>
+                <div class="stories-grid" id="stories"></div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let socket = null;
+        let currentUserId = 1;
+
+        function log(message, type = 'info') {
+            const logs = document.getElementById('logs');
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            const timestamp = new Date().toLocaleTimeString();
+            entry.innerHTML = `<strong>[${timestamp}]</strong> ${message}`;
+            logs.appendChild(entry);
+            logs.scrollTop = logs.scrollHeight;
+        }
+
+        function updateStatus(connected) {
+            const statusEl = document.getElementById('status');
+            if (connected) {
+                statusEl.textContent = 'Connected';
+                statusEl.className = 'status connected';
+            } else {
+                statusEl.textContent = 'Disconnected';
+                statusEl.className = 'status disconnected';
+            }
+        }
+
+        function connect() {
+            const serverUrl = document.getElementById('serverUrl').value;
+            currentUserId = parseInt(document.getElementById('userId').value);
+
+            if (socket) {
+                log('Already connected', 'error');
+                return;
+            }
+
+            log(`Connecting to ${serverUrl}...`);
+            socket = io(serverUrl);
+
+            socket.on('connect', () => {
+                log('✓ Connected to server', 'success');
+                updateStatus(true);
+
+                const token = document.getElementById('token').value;
+                if (token) {
+                    socket.emit('authenticate', { token });
+                }
+            });
+
+            socket.on('disconnect', () => {
+                log('✗ Disconnected from server', 'error');
+                updateStatus(false);
+                socket = null;
+            });
+
+            socket.on('auth_response', (data) => {
+                log(`Auth Response: ${JSON.stringify(data)}`, data.status === 1 ? 'success' : 'error');
+            });
+
+            socket.on('observeStories', (data) => {
+                log(`Received ${data.storyCollection.length} stories`, 'success');
+                displayStories(data);
+            });
+
+            socket.on('like_story_response', (data) => {
+                log(`Like Response: ${data.message}`, data.status === 1 ? 'success' : 'error');
+                if (data.status === 1) {
+                    updateStoryLikes(data.story_id, data.total_likes, data.is_liked);
+                }
+            });
+
+            socket.on('unlike_story_response', (data) => {
+                log(`Unlike Response: ${data.message}`, data.status === 1 ? 'success' : 'error');
+                if (data.status === 1) {
+                    updateStoryLikes(data.story_id, data.total_likes, data.is_liked);
+                }
+            });
+
+            socket.on('story_liked', (data) => {
+                log(`📢 Story ${data.story_id} was liked (Broadcast)`, 'info');
+                updateStoryLikes(data.story_id, data.total_likes, null);
+            });
+
+            socket.on('story_unliked', (data) => {
+                log(`📢 Story ${data.story_id} was unliked (Broadcast)`, 'info');
+                updateStoryLikes(data.story_id, data.total_likes, null);
+            });
+
+            socket.on('ping_updated', (data) => {
+                log('✓ Ping updated', 'success');
+            });
+
+            socket.on('error', (data) => {
+                log(`Error: ${data.message}`, 'error');
+            });
+        }
+
+        function disconnect() {
+            if (socket) {
+                socket.disconnect();
+                socket = null;
+                log('Disconnected manually', 'info');
+                updateStatus(false);
+            }
+        }
+
+        function getStories() {
+            if (!socket) {
+                log('Not connected to server', 'error');
+                return;
+            }
+
+            const search = document.getElementById('search').value;
+            const page = parseInt(document.getElementById('page').value);
+            const limit = parseInt(document.getElementById('limit').value);
+
+            log(`Requesting stories (page: ${page}, limit: ${limit}, search: "${search}")`);
+
+            socket.emit('get_stories', {
+                user_id: currentUserId,
+                search: search,
+                page: page,
+                limit: limit
+            });
+        }
+
+        function sendPing() {
+            if (!socket) {
+                log('Not connected to server', 'error');
+                return;
+            }
+
+            log('Sending ping...');
+            socket.emit('user_ping', {
+                user_id: currentUserId
+            });
+        }
+
+        function displayStories(data) {
+            const storiesEl = document.getElementById('stories');
+            const countEl = document.getElementById('storyCount');
+
+            countEl.textContent = data.totalStoryCount;
+            storiesEl.innerHTML = '';
+
+            data.storyCollection.forEach(story => {
+                const card = document.createElement('div');
+                card.className = 'story-card';
+                card.id = `story-${story.id}`;
+
+                const isLiked = story.is_liked === '1';
+
+                card.innerHTML = `
+                    <img src="${story.image}" alt="${story.title}" class="story-image" onerror="this.src='https://via.placeholder.com/300x200?text=No+Image'">
+                    <div class="story-content">
+                        <div class="story-title">${story.title}</div>
+                        <div class="story-caption">${story.caption}</div>
+                        <div class="story-meta">
+                            <div class="story-user">
+                                👤 ${story.user.name}<br>
+                                🕐 ${story.created_time}
+                            </div>
+                            <div class="story-actions">
+                                <button class="like-btn ${isLiked ? 'liked' : 'not-liked'}" 
+                                        onclick="toggleLike('${story.id}', ${isLiked})"
+                                        data-liked="${isLiked}">
+                                    ${isLiked ? '❤️' : '🤍'} <span class="like-count">${story.total_likes}</span>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                storiesEl.appendChild(card);
+            });
+        }
+
+        function toggleLike(storyId, isLiked) {
+            if (!socket) {
+                log('Not connected to server', 'error');
+                return;
+            }
+
+            const event = isLiked ? 'unlike_story' : 'like_story';
+            log(`${isLiked ? 'Unliking' : 'Liking'} story ${storyId}...`);
+
+            socket.emit(event, {
+                user_id: currentUserId,
+                story_id: parseInt(storyId)
+            });
+        }
+
+        function updateStoryLikes(storyId, totalLikes, isLiked) {
+            const card = document.getElementById(`story-${storyId}`);
+            if (!card) return;
+
+            const likeBtn = card.querySelector('.like-btn');
+            const likeCount = card.querySelector('.like-count');
+
+            if (likeCount) {
+                likeCount.textContent = totalLikes;
+            }
+
+            if (isLiked !== null && likeBtn) {
+                const liked = isLiked === '1';
+                likeBtn.className = `like-btn ${liked ? 'liked' : 'not-liked'}`;
+                likeBtn.innerHTML = `${liked ? '❤️' : '🤍'} <span class="like-count">${totalLikes}</span>`;
+                likeBtn.setAttribute('data-liked', liked);
+                likeBtn.setAttribute('onclick', `toggleLike('${storyId}', ${liked})`);
+            }
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+            log('Logs cleared');
+        }
+
+        // Auto-connect on load
+        log('Test client loaded. Click Connect to start.');
+    </script>
+</body>
+
+</html>
